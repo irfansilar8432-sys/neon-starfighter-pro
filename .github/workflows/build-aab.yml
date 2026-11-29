@@ -19,15 +19,20 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Create Android WebView + AdMob Wrapper Project
+      - name: Build Release AAB
         run: |
           mkdir -p android-wrapper/app/src/main/java/com/neonstarfighter/pro
           mkdir -p android-wrapper/app/src/main/assets
           mkdir -p android-wrapper/gradle/wrapper
           cp index.html android-wrapper/app/src/main/assets/index.html
+
+          SDK_PATH="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          if [ -z "$SDK_PATH" ] && [ -d "$HOME/Android/Sdk" ]; then
+            SDK_PATH="$HOME/Android/Sdk"
+          fi
+          if [ -n "$SDK_PATH" ]; then
+            echo "sdk.dir=$SDK_PATH" > android-wrapper/local.properties
+          fi
 
           cat << 'EOF' > android-wrapper/settings.gradle
           rootProject.name = "NeonStarfighterPro"
@@ -104,5 +109,10 @@ jobs:
 
             <application
               android:label="Neon Starfighter Pro"
-              android:
-              
+              android:usesCleartextTraffic="true"
+              android:theme="@style/Theme.AppCompat.NoActionBar">
+
+              <meta-data
+                android:name="com.google.android.gms.ads.APPLICATION_ID"
+                android:value="ca-app-pub-978210315690780
+                
