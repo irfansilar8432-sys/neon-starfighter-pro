@@ -19,11 +19,15 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.5'
+
       - name: Build Release AAB
         run: |
           mkdir -p android-wrapper/app/src/main/java/com/neonstarfighter/pro
           mkdir -p android-wrapper/app/src/main/assets
-          mkdir -p android-wrapper/gradle/wrapper
           cp index.html android-wrapper/app/src/main/assets/index.html
 
           SDK_PATH="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
@@ -197,101 +201,4 @@ jobs:
             private void loadInterstitial() {
               AdRequest adRequest = new AdRequest.Builder().build();
               InterstitialAd.load(this, INTERSTITIAL_ID, adRequest, new InterstitialAdLoadCallback() {
-                @Override
-                public void onAdLoaded(@NonNull InterstitialAd ad) {
-                  interstitialAd = ad;
-                }
-                @Override
-                public void onAdFailedToLoad(@NonNull LoadAdError loadAdError) {
-                  interstitialAd = null;
-                }
-              });
-            }
-
-            private void loadRewarded() {
-              AdRequest adRequest = new AdRequest.Builder().build();
-              RewardedAd.load(this, REWARDED_ID, adRequest, new RewardedAdLoadCallback() {
-                @Override
-                public void onAdLoaded(@NonNull RewardedAd ad) {
-                  rewardedAd = ad;
-                }
-                @Override
-                public void onAdFailedToLoad(@NonNull LoadAdError loadAdError) {
-                  rewardedAd = null;
-                }
-              });
-            }
-
-            public class NativeAdBridge {
-              @JavascriptInterface
-              public void showInterstitial(String adUnitId) {
-                runOnUiThread(() -> {
-                  if (interstitialAd != null) {
-                    interstitialAd.setFullScreenContentCallback(new FullScreenContentCallback() {
-                      @Override
-                      public void onAdDismissedFullScreenContent() {
-                        interstitialAd = null;
-                        loadInterstitial();
-                      }
-                    });
-                    interstitialAd.show(MainActivity.this);
-                  } else {
-                    loadInterstitial();
-                  }
-                });
-              }
-
-              @JavascriptInterface
-              public void showRewarded(String rewardType, String adUnitId) {
-                runOnUiThread(() -> {
-                  if (rewardedAd != null) {
-                    final boolean[] earned = {false};
-                    rewardedAd.setFullScreenContentCallback(new FullScreenContentCallback() {
-                      @Override
-                      public void onAdDismissedFullScreenContent() {
-                        rewardedAd = null;
-                        loadRewarded();
-                        if (!earned[0]) {
-                          webView.evaluateJavascript("if(window.onAdMobClosed)window.onAdMobClosed();", null);
-                        }
-                      }
-                    });
-                    rewardedAd.show(MainActivity.this, rewardItem -> {
-                      earned[0] = true;
-                      webView.evaluateJavascript("if(window.onAdMobRewardEarned)window.onAdMobRewardEarned('" + rewardType + "');", null);
-                    });
-                  } else {
-                    loadRewarded();
-                    webView.evaluateJavascript("if(window.onAdMobClosed)window.onAdMobClosed();", null);
-                  }
-                });
-              }
-            }
-          }
-          EOF
-
-          cat << 'EOF' > android-wrapper/gradle/wrapper/gradle-wrapper.properties
-          distributionBase=GRADLE_USER_HOME
-          distributionPath=wrapper/dists
-          distributionUrl=https\://services.gradle.org/distributions/gradle-8.5-bin.zip
-          zipStoreBase=GRADLE_USER_HOME
-          zipStorePath=wrapper/dists
-          EOF
-
-          curl -fsSL https://raw.githubusercontent.com/gradle/gradle/v8.5.0/gradle/wrapper/gradle-wrapper.jar -o android-wrapper/gradle/wrapper/gradle-wrapper.jar
-
-          cat << 'EOF' > android-wrapper/gradlew
-          #!/usr/bin/env sh
-          exec java -jar "$(dirname "$0")/gradle/wrapper/gradle-wrapper.jar" "$@"
-          EOF
-          chmod +x android-wrapper/gradlew
-
-          cd android-wrapper
-          ./gradlew bundleRelease --no-daemon
-
-      - name: Upload AAB Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: neon-starfighter-pro-aab
-          path: android-wrapper/app/build/outputs/bundle/release/app-release.aab
-          
+              
